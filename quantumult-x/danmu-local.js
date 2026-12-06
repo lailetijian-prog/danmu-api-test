@@ -4541,12 +4541,36 @@ return !!(j && j.result === "OK");
 });
 }
 
+function localizeSourceTitle(title) {
+if (typeof title !== "string") return title;
+var sourceNames = {
+"360": "360",
+"renren": "人人视频",
+"bilibili": "哔哩哔哩",
+"tencent": "腾讯视频",
+"youku": "优酷",
+"iqiyi": "爱奇艺",
+"imgo": "芒果TV"
+};
+return title.replace(/from\\s+(360|renren|bilibili|tencent|youku|iqiyi|imgo)\\b/gi, function(all, key) {
+return "来源：" + (sourceNames[key.toLowerCase()] || key);
+}).replace(/本地·(人人视频|B站|腾讯|优酷|爱奇艺|芒果)/g, function(all, name) {
+var names = {"B站":"哔哩哔哩","腾讯":"腾讯视频","芒果":"芒果TV"};
+return "来源：" + (names[name] || name);
+});
+}
 function emitSearch(animes, sourceName, light) {
 console.log("[本地弹幕] 搜索(" + sourceName + ")命中 " + animes.length + " 条");
 var out = animes.map(function (a) {
-if (!a.__local) return a;
+if (!a.__local) {
+var remote = {};
+for (var rk in a) remote[rk] = a[rk];
+if (remote.animeTitle) remote.animeTitle = localizeSourceTitle(remote.animeTitle);
+return remote;
+}
 var c = {};
 for (var k in a) { if (k !== "__local" && k !== "cleanTitle") c[k] = a[k]; }
+if (c.animeTitle) c.animeTitle = localizeSourceTitle(c.animeTitle);
 if (!light) return c;
 return {
 animeId: c.animeId, bangumiId: String(c.animeId), animeTitle: c.animeTitle,
