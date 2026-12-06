@@ -22,9 +22,13 @@
 4. 现有人人视频 Worker 不迁移、不覆盖，验证完成后再考虑迁移或合并。
 5. 不在仓库提交 Cookie、Token、AppSecret 等凭据。
 
-## 部署
+## 当前可测试内容
 
-Cloudflare Workers：入口为 `worker.js`。当前仅提供 `/health` 健康检查和未实现路由提示。
+Quantumult X 六源本地适配器已放入 `quantumult-x/`：爱奇艺、优酷、腾讯视频、芒果 TV、哔哩哔哩、人人视频。它接管播放器对 `https://api.dandanplay.net` 的弹弹 Play v2 请求，并由手机本地网络请求各平台。导入配置：
+
+`https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/quantumult-x/danmu-local.conf`
+
+**注意：** 这是隔离测试副本，尚未经过 SenPlayer 实机验收。测试前请关闭原 `qx-rewrite` 五源规则，避免重复拦截。Cloudflare Worker 入口 `worker.js` 仍是骨架，尚未实现统一云端 API。
 
 ## 开发顺序
 
