@@ -20,8 +20,7 @@
 ## 下一步
 
 1. 用 SenPlayer 6.2.2 测试搜索、选集、弹幕三个流程，重点验证人人视频。
-2. 统一检查六个源的 animeId / episodeId 映射、搜索结果、bangumi 详情和 comment 返回结构。
-3. 对照 SenPlayer 6.2.2 验证搜索、选集、弹幕三个流程。
-4. 通过实测后再把 Worker API 层与 QX 本地直连适配层统一成单一配置入口。
+2. 检查六个源的 animeId / episodeId 映射、搜索结果、bangumi 详情和 comment 返回结构。
+3. 通过实测后再把 Worker API 层与 QX 本地直连适配层统一成单一配置入口。
 
 注意：本地 QX 适配层与 Cloudflare Worker 不是同一种网络出口。对有数据中心 IP 风控的平台，必须保留手机本地直连路径。
