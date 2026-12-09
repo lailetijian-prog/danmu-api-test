@@ -5162,7 +5162,7 @@ function renrenSearch(keyword) {
  return rrSearch(keyword).then(function(rows){
   if(!rows||!rows.length)return null;
   var map=loadIdMap(),amap=loadAnimeIdMap();
-  var animes=rows.map(function(a){return {__local:1,source:"renren",animeId:mintAnimeId(amap,"rr:"+a.mediaId),cleanTitle:a.title,animeTitle:a.title+" ("+(a.year||"N/A")+")【"+a.type+"】from "+"本地·人人",type:a.type||"tvseries",typeDescription:a.type||"tvseries",imageUrl:a.imageUrl||"",episodes:(a.episodes||[]).map(function(ep){return {episodeId:mintEpisodeId(map,"rr:"+ep.episodeId),episodeTitle:ep.episodeTitle,url:""};})};});
+  var animes=rows.map(function(a){return {__local:1,source:"renren",animeId:mintAnimeId(amap,"rr:"+a.mediaId),cleanTitle:a.title,animeTitle:a.title+" ("+(a.year||"N/A")+")【"+a.type+"】from "+"本地·人人",type:(a.type==="电影"?"movie":"tvseries"),typeDescription:a.type||"tvseries",imageUrl:a.imageUrl||"",episodes:(a.episodes||[]).map(function(ep){return {episodeId:mintEpisodeId(map,"rr:"+ep.episodeId),episodeTitle:ep.episodeTitle,url:""};})};});
   saveAnimeRegistry(animes);return animes;
  }).catch(function(e){console.log("[本地弹幕] 人人视频搜索失败: "+(e&&e.message?e.message:e));return null;});
 }
