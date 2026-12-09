@@ -133,14 +133,20 @@ function rrTvHeaders(ts, sign, aliid) {
 function rrUuid(){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0,v=c==="x"?r:(r&3|8);return v.toString(16).toUpperCase();});}
 function rrClean(s){return String(s||"").replace(/<[^>]+>/g,"").replace(/:/g,"：").trim();}
 function rrGetDetail(seriesId) {
-  var path="/qwtv/drama/details", ts=Date.now();
-  var params={isAgeLimit:"false",seriesId:String(seriesId),episodeId:"",clarity:"HD",caption:"0",hevcOpen:"1"};
-  var query=Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k]);}).join("&");
-  var url="https://api.gorafie.com"+path+"?"+query;
-  return rrRequest(url,rrTvHeaders(ts,rrSign(path,ts,params), "aY"+Math.random().toString(36).slice(2).toUpperCase().padEnd(22,"A").slice(0,22)),6000).then(function(r){
-    if(!r.data||r.data.code!=="0000"||!r.data.data||!Array.isArray(r.data.data.episodeList)){ rrLog("详情失败 seriesId="+seriesId+" status="+r.status+" body="+String(r.body||"").slice(0,100)); return null; }
-    return r.data.data;
-  });
+  var path="/qwtv/drama/details";
+  function attempt(direct){
+    var ts=Date.now();
+    var params={isAgeLimit:"false",seriesId:String(seriesId),episodeId:"",clarity:"HD",caption:"0",hevcOpen:"1"};
+    var query=Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k]);}).join("&");
+    var url="https://api.gorafie.com"+path+"?"+query;
+    var aliid="aY"+Math.random().toString(36).slice(2).toUpperCase().padEnd(22,"A").slice(0,22);
+    return rrRequestOnce(url,rrTvHeaders(ts,rrSign(path,ts,params),aliid),6000,direct).then(function(r){
+      if(r.data&&r.data.code==="0000"&&r.data.data&&Array.isArray(r.data.data.episodeList))return r.data.data;
+      rrLog("详情失败 seriesId="+seriesId+" route="+(direct?"直连":"默认")+" status="+r.status+" body="+String(r.body||"").slice(0,100));
+      return null;
+    }).catch(function(e){ rrLog("详情出错 seriesId="+seriesId+" route="+(direct?"直连":"默认")+" err="+(e&&e.message?e.message:e)); return null; });
+  }
+  return attempt(true).then(function(d){ return d || attempt(false); });
 }
 var rrTotal = 0;
 function rrSearch(keyword) {
@@ -167,18 +173,25 @@ function rrSearch(keyword) {
 function renrenGetComments(episodeId) {
   var real=String(episodeId).split("-").pop();
   var url="https://static-dm.lequkeji.com/v1/produce/danmu/EPISODE/"+encodeURIComponent(real);
-  return rrRequest(url,{"User-Agent":"%E4%BA%BA%E4%BA%BA%E8%A7%86%E9%A2%91 for Mac/1.0 CFNetwork/3860.600.21 Darwin/25.5.0","Accept":"*/*"},8000).then(function(r){
-    var list=Array.isArray(r.data)?r.data:(r.data&&Array.isArray(r.data.data)?r.data.data:[]);
-    return list.map(function(item){
-      var parts=String(item.p||"").split(","), t=parseFloat(parts[0])||0;
-      var mode=parseInt(parts[1],10)||1, color=parseInt(parts[3],10)||16777215;
-      var text=String(item.d||item.content||"");
-      if(!text)return null;
-      return {p:t.toFixed(2)+","+mode+","+color+",[renren]",m:text,t:t};
-    }).filter(Boolean);
+  var headers={"User-Agent":"%E4%BA%BA%E4%BA%BA%E8%A7%86%E9%A2%91 for Mac/1.0 CFNetwork/3860.600.21 Darwin/25.5.0","Accept":"*/*"};
+  function attempt(direct){
+    return rrRequestOnce(url,headers,8000,direct).then(function(r){
+      var list=Array.isArray(r.data)?r.data:(r.data&&Array.isArray(r.data.data)?r.data.data:[]);
+      return {status:r.status, list:list.map(function(item){
+        var parts=String(item.p||"").split(","), t=parseFloat(parts[0])||0;
+        var mode=parseInt(parts[1],10)||1, color=parseInt(parts[3],10)||16777215;
+        var text=String(item.d||item.content||"");
+        if(!text)return null;
+        return {p:t.toFixed(2)+","+mode+","+color+",[renren]",m:text,t:t};
+      }).filter(Boolean)};
+    }).catch(function(){ return {status:0, list:[]}; });
+  }
+  return attempt(true).then(function(a){
+    if(a.list.length || a.status===200) return a.list;
+    rrLog("弹幕直连不可用(status="+a.status+")，改走默认路由重试");
+    return attempt(false).then(function(b){ return b.list; });
   });
 }
-
 
 function renrenSearch(keyword) {
  if (!renren) return Promise.resolve(null);

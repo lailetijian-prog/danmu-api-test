@@ -6,7 +6,7 @@
 #!date = 2026-12-09
 
 [Script]
-http-request ^https:\/\/rr\.127\.0\.0\.1\.sslip\.io\/api\/v2\/(search\/(episodes|anime)|match|comment\/.+|bangumi\/.+) script-path=https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/loon-renren/danmu-renren.js?v=2,requires-body=true,timeout=30,tag=人人弹幕
+http-request ^https:\/\/rr\.127\.0\.0\.1\.sslip\.io\/api\/v2\/(search\/(episodes|anime)|match|comment\/.+|bangumi\/.+) script-path=https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/loon-renren/danmu-renren.js?v=3,requires-body=true,timeout=30,tag=人人弹幕
 
 [Mitm]
 hostname = rr.127.0.0.1.sslip.io
