@@ -49,14 +49,18 @@ var isSave = reqUrl.indexOf("/settings/save") >= 0;
 
 if (isSave) {
   var text = ($request && $request.body) || "";
-  try {
-    var parsed = JSON.parse(text);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("顶层必须是 JSON 对象");
-    $prefs.setValueForKey(JSON.stringify(parsed, null, 2), DANMU_CONFIG_KEY);
-    console.log("[本地弹幕] 设置已通过设置页保存");
-    reply(200, "application/json; charset=utf-8", JSON.stringify({ ok: true }));
-  } catch (e) {
-    reply(400, "application/json; charset=utf-8", JSON.stringify({ ok: false, error: String(e && e.message ? e.message : e) }));
+  if (!text) {
+    $done({}); // header phase has no body; let the script-request-body phase handle the save
+  } else {
+    try {
+      var parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("顶层必须是 JSON 对象");
+      $prefs.setValueForKey(JSON.stringify(parsed, null, 2), DANMU_CONFIG_KEY);
+      console.log("[本地弹幕] 设置已通过设置页保存");
+      reply(200, "application/json; charset=utf-8", JSON.stringify({ ok: true }));
+    } catch (e) {
+      reply(400, "application/json; charset=utf-8", JSON.stringify({ ok: false, error: String(e && e.message ? e.message : e) }));
+    }
   }
 } else {
   var cfg = currentConfigText().replace(/&/g, "&amp;").replace(/</g, "&lt;");
