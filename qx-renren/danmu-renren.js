@@ -39,11 +39,11 @@ var $httpClient = {
   get: function (options, callback) {
     if (typeof options === "string") options = { url: options };
     options = options || {};
-    qxFetchRR({ url: options.url, method: "GET", headers: options.headers, policy: options.policy || options.node }).then(function (r) { callback(null, r, r.body); }, function (e) { callback(String(e && e.message ? e.message : e), null, null); });
+    qxFetchRR({ url: options.url, method: "GET", headers: options.headers, policy: options.policy || options.node }).then(function (r) { callback(null, r, r.body); }, function (e) { callback(e && e.message ? e.message : (typeof e === "string" ? e : JSON.stringify(e)), null, null); });
   },
   post: function (options, callback) {
     options = options || {};
-    qxFetchRR({ url: options.url, method: "POST", headers: options.headers, body: options.body, policy: options.policy || options.node }).then(function (r) { callback(null, r, r.body); }, function (e) { callback(String(e && e.message ? e.message : e), null, null); });
+    qxFetchRR({ url: options.url, method: "POST", headers: options.headers, body: options.body, policy: options.policy || options.node }).then(function (r) { callback(null, r, r.body); }, function (e) { callback(e && e.message ? e.message : (typeof e === "string" ? e : JSON.stringify(e)), null, null); });
   }
 };
 console.log("[人人视频] QX 独立版已加载 | 回源=" + (apiBase || "无"));
@@ -259,7 +259,7 @@ function renrenSearchWorker(keyword) {
   var url = apiBase + "/api/v2/search/episodes?anime=" + encodeURIComponent(keyword);
   rrLog("本地详情不可用，改从回源取人人: " + url);
   return new Promise(function (resolve) {
-    $httpClient.get({ url: url, timeout: 20000 }, function (err, resp, data) {
+    $httpClient.get({ url: url, timeout: 20000, node: "DIRECT", policy: "DIRECT" }, function (err, resp, data) {
       if (err || !data) { rrLog("回源请求出错: " + (err || "无数据")); resolve(null); return; }
       var body = null;
       try { body = JSON.parse(data); } catch (e) {}
@@ -410,7 +410,7 @@ if (isRRSettings) { handleRRSettings(); } else if (mSearchAnime || mSearchEps) {
   var remoteEp = false;
   Object.keys(regC).forEach(function (k) { var e = regC[k]; if (e && e.remote && (e.episodes || []).some(function (ep) { return String(ep.episodeId) === mComment[1]; })) remoteEp = true; });
   if (remoteEp && apiBase) {
-    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 10000 }, function (err, resp, data) {
+    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 10000, node: "DIRECT", policy: "DIRECT" }, function (err, resp, data) {
       var body = null;
       try { body = JSON.parse(data || "null"); } catch (e) {}
       if (body && body.comments) doneJSON({ errorCode: 0, success: true, errorMessage: "", count: body.count || body.comments.length, comments: body.comments });
