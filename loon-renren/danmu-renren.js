@@ -209,7 +209,7 @@ function renrenSearchWorker(keyword) {
   var url = apiBase + "/api/v2/search/episodes?anime=" + encodeURIComponent(keyword);
   rrLog("本地详情不可用，改从回源取人人: " + url);
   return new Promise(function (resolve) {
-    $httpClient.get({ url: url, timeout: 20000, node: "DIRECT", policy: "DIRECT" }, function (err, resp, data) {
+    $httpClient.get({ url: url, timeout: 20000 }, function (err, resp, data) {
       if (err || !data) { rrLog("回源请求出错: " + (err || "无数据")); resolve(null); return; }
       var body = null;
       try { body = JSON.parse(data); } catch (e) {}
@@ -349,7 +349,7 @@ if (mSearchAnime || mSearchEps) {
     }).catch(function () { doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] }); });
   } else if (apiBase) {
     console.log("[人人视频] 转回源取弹幕: " + apiBase + "/api/v2/comment/" + mComment[1]);
-    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 15000, node: "DIRECT", policy: "DIRECT" }, function (err, resp, data) {
+    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 15000 }, function (err, resp, data) {
       var body = null;
       try { body = JSON.parse(data || "null"); } catch (e) {}
       if (body && body.comments) {
