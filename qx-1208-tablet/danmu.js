@@ -28,7 +28,7 @@ function qxParseArgs() {
   return out;
 }
 var DANMU_DEFAULTS = {
-  "VirtBase": "https://danmu.127.0.0.1.sslip.io",
+  "VirtBase": "https://danmu.localtest.me",
   "ApiBase": "",
   "MergeServer": false,
   "IqiyiMode": "直连",

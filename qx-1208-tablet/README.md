@@ -16,7 +16,7 @@ https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/qx-1208-t
 
 ## 播放器设置
 
-SenPlayer 弹幕 API 只开第一个：`https://danmu.127.0.0.1.sslip.io`
+SenPlayer 弹幕 API 只开第一个：`https://danmu.localtest.me`（平板版专用虚拟地址，与手机版的 sslip.io 不同，两台设备不会串）
 
 ## 修改设置
 
