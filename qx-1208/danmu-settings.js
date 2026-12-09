@@ -26,13 +26,19 @@ var DANMU_DEFAULTS = {
 };
 
 function currentConfigText() {
+  // Show the full effective config: defaults underneath, saved values on top.
+  // (A DanmuLocal saved before a new option existed would otherwise hide it.)
+  var cfg = {};
+  var k;
+  for (k in DANMU_DEFAULTS) cfg[k] = DANMU_DEFAULTS[k];
   try {
     var raw = $prefs.valueForKey(DANMU_CONFIG_KEY);
     if (raw) {
-      return JSON.stringify(JSON.parse(raw), null, 2);
+      var saved = JSON.parse(raw);
+      for (k in saved) cfg[k] = saved[k];
     }
   } catch (e) {}
-  return JSON.stringify(DANMU_DEFAULTS, null, 2);
+  return JSON.stringify(cfg, null, 2);
 }
 
 function reply(status, contentType, body) {
