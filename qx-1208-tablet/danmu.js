@@ -5034,6 +5034,7 @@ out.forEach(function (c, i) { c.cid = i + 1; delete c.like; });
 return out;
 }
 function emitSearch(animes, sourceName, light) {
+fixRenrenServerLabel(animes);
 console.log("[本地弹幕] 搜索(" + sourceName + ")命中 " + animes.length + " 条");
 var out = animes.map(function (a) {
 if (!a.__local) return a;
@@ -5359,6 +5360,15 @@ var REMOTE_KEY = "danmu_remote_ids_v1";
 function loadRemoteIds() {
 try { return JSON.parse($persistentStore.read(REMOTE_KEY) || "{}");} catch (e) { return {};}
 }
+function fixRenrenServerLabel(animes) {
+// Server-side (danmu_api) Renren results come back labeled "from renren" / "【renren】";
+// rewrite just those to the Chinese label. Local results already use it (no-op for them).
+(animes || []).forEach(function (a) {
+if (!a) return;
+if (a.animeTitle) a.animeTitle = String(a.animeTitle).replace(/from\s+renren\b/gi, "from 本地·人人");
+(a.episodes || []).forEach(function (ep) { if (ep && ep.episodeTitle) ep.episodeTitle = String(ep.episodeTitle).replace(/【renren】/g, "【人人】"); });
+});
+}
 function saveRemoteIds(animes, withEpisodes) {
 var reg = loadRemoteIds();
 reg.animes = reg.animes || {};
@@ -5665,6 +5675,7 @@ return { seasonId: "season-" + aid, episodeId: ep.episodeId, episodeTitle: ep.ep
 });
 } else if (reqIsVirtual) {
 serverGetJson(rest).then(function (j) {
+if (j && j.bangumi) fixRenrenServerLabel([j.bangumi]);
 if (j && (j.bangumi || j.success)) doneJSON(j);
 else doneJSON({ errorCode: 0, success: false, errorMessage: "not found", bangumi: null });
 });
@@ -5702,6 +5713,7 @@ if (j.isMatched && j.matches && j.matches.length) {
 saveRemoteIds(j.matches.map(function (mm) { return { animeId: mm.animeId, episodes: [{ episodeId: mm.episodeId }] }; }), true);
 console.log("[本地弹幕] 回源匹配命中: " + (j.matches[0].animeTitle || ""));
 }
+if (j.matches) j.matches.forEach(function (mm) { if (mm.animeTitle) mm.animeTitle = String(mm.animeTitle).replace(/from\s+renren\b/gi, "from 本地·人人"); if (mm.episodeTitle) mm.episodeTitle = String(mm.episodeTitle).replace(/【renren】/g, "【人人】"); });
 doneJSON(j);
 } else {
 doneJSON({ errorCode: 0, success: true, errorMessage: "", isMatched: false, matches: [] });
