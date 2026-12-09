@@ -62,14 +62,28 @@ $persistentStore.write(JSON.stringify(reg), ANIMES_KEY);
 
 /* Renren Video provider ported into the isolated six-source QX adapter. */
 function rrLog(s) { console.log("[人人视频] " + s); }
-function rrRequest(url, headers, timeout) {
+function rrRequestOnce(url, headers, timeout, direct) {
   return new Promise(function(resolve, reject) {
-    $httpClient.get({url:url, headers:headers || {}, timeout:timeout || 8000, node:"DIRECT", policy:"DIRECT"}, function(err, resp, body) {
+    var opts = {url:url, headers:headers || {}, timeout:timeout || 8000};
+    if (direct) { opts.node = "DIRECT"; opts.policy = "DIRECT"; }
+    $httpClient.get(opts, function(err, resp, body) {
       if (err) { reject(new Error(String(err))); return; }
       var data = null;
       try { data = JSON.parse(body || "null"); } catch(e) {}
       resolve({status:resp && resp.status ? resp.status : 0, data:data, body:body || ""});
     });
+  });
+}
+function rrRequest(url, headers, timeout) {
+  // Direct first; if the reply is not usable JSON (some networks/DNS setups
+  // break specific hosts on the direct path), retry via default routing.
+  return rrRequestOnce(url, headers, timeout, true).then(function(r){
+    if (r.data !== null && r.data !== undefined) return r;
+    rrLog("直连返回不可用，改走默认路由重试: " + url.split("?")[0]);
+    return rrRequestOnce(url, headers, timeout, false).catch(function(){ return r; });
+  }).catch(function(e){
+    rrLog("直连出错(" + (e && e.message ? e.message : e) + ")，改走默认路由重试: " + url.split("?")[0]);
+    return rrRequestOnce(url, headers, timeout, false);
   });
 }
 function rrMd5(str) {
@@ -124,7 +138,7 @@ function rrGetDetail(seriesId) {
   var query=Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k]);}).join("&");
   var url="https://api.gorafie.com"+path+"?"+query;
   return rrRequest(url,rrTvHeaders(ts,rrSign(path,ts,params), "aY"+Math.random().toString(36).slice(2).toUpperCase().padEnd(22,"A").slice(0,22)),6000).then(function(r){
-    if(!r.data||r.data.code!=="0000"||!r.data.data||!Array.isArray(r.data.data.episodeList))return null;
+    if(!r.data||r.data.code!=="0000"||!r.data.data||!Array.isArray(r.data.data.episodeList)){ rrLog("详情失败 seriesId="+seriesId+" status="+r.status+" body="+String(r.body||"").slice(0,100)); return null; }
     return r.data.data;
   });
 }
