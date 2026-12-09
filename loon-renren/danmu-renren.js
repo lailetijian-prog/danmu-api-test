@@ -338,28 +338,30 @@ if (mSearchAnime || mSearchEps) {
     doneJSON({ errorCode: 0, success: false, errorMessage: "not found", bangumi: null });
   }
 } else if (mComment) {
-  var regC = loadAnimeRegistry();
-  var remoteEp = false;
-  Object.keys(regC).forEach(function (k) { var e = regC[k]; if (e && e.remote && (e.episodes || []).some(function (ep) { return String(ep.episodeId) === mComment[1]; })) remoteEp = true; });
-  if (remoteEp && apiBase) {
-    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 10000, node: "DIRECT", policy: "DIRECT" }, function (err, resp, data) {
-      var body = null;
-      try { body = JSON.parse(data || "null"); } catch (e) {}
-      if (body && body.comments) doneJSON({ errorCode: 0, success: true, errorMessage: "", count: body.count || body.comments.length, comments: body.comments });
-      else doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] });
-    });
-  } else if (false) {
-  } else {
   var map = loadIdMap();
   var raw = map[mComment[1]];
+  console.log("[人人视频] 弹幕请求 episodeId=" + mComment[1] + " 本地映射=" + (raw || "无"));
   if (raw && raw.indexOf("rr:") === 0) {
     renrenGetComments(raw.slice(3)).then(function (comments) {
       comments = (comments || []).sort(function (x, y) { return x.t - y.t; }).slice(0, 8000);
+      console.log("[人人视频] 本地弹幕 " + comments.length + " 条");
       doneJSON({ errorCode: 0, success: true, errorMessage: "", count: comments.length, comments: comments });
     }).catch(function () { doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] }); });
+  } else if (apiBase) {
+    console.log("[人人视频] 转回源取弹幕: " + apiBase + "/api/v2/comment/" + mComment[1]);
+    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 15000, node: "DIRECT", policy: "DIRECT" }, function (err, resp, data) {
+      var body = null;
+      try { body = JSON.parse(data || "null"); } catch (e) {}
+      if (body && body.comments) {
+        console.log("[人人视频] 回源弹幕 " + body.comments.length + " 条");
+        doneJSON({ errorCode: 0, success: true, errorMessage: "", count: body.count || body.comments.length, comments: body.comments });
+      } else {
+        console.log("[人人视频] 回源弹幕失败 err=" + (err || "") + " status=" + (resp && resp.status));
+        doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] });
+      }
+    });
   } else {
     doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] });
-  }
   }
 } else if (mMatch) {
   var body = {};
