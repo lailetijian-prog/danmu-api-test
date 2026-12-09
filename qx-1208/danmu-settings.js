@@ -35,12 +35,12 @@ function currentConfigText() {
 }
 
 function reply(status, contentType, body) {
+  // QX form: top-level status string is what Quantumult X treats as a direct response
+  var text = status === 200 ? "200 OK" : status === 400 ? "400 Bad Request" : String(status);
   $done({
-    response: {
-      status: status,
-      headers: { "Content-Type": contentType },
-      body: body
-    }
+    status: "HTTP/1.1 " + text,
+    headers: { "Content-Type": contentType },
+    body: body
   });
 }
 

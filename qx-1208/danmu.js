@@ -4711,12 +4711,12 @@ catch (e) { reject(new Error("通道返回无法解析"));}
 }
 
 function doneJSON(obj) {
+// QX conversion: Loon/Surge-style $done({response:{...}}) is treated by Quantumult X
+// as a modified request and passed through; QX needs the top-level status string form.
 $done({
-response: {
-status: 200,
-headers: { "Content-Type": "application/json; charset=utf-8"},
+status: "HTTP/1.1 200 OK",
+headers: { "Content-Type": "application/json; charset=utf-8" },
 body: JSON.stringify(obj)
-}
 });
 }
 function passThrough() { $done({});}
