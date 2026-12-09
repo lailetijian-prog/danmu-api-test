@@ -209,7 +209,7 @@ function renrenSearchWorker(keyword) {
   var url = apiBase + "/api/v2/search/episodes?anime=" + encodeURIComponent(keyword);
   rrLog("本地详情不可用，改从回源取人人: " + url);
   return new Promise(function (resolve) {
-    $httpClient.get({ url: url, timeout: 20000 }, function (err, resp, data) {
+    $httpClient.get({ url: url, timeout: 45000 }, function (err, resp, data) {
       if (err || !data) { rrLog("回源请求出错: " + (err || "无数据")); resolve(null); return; }
       var body = null;
       try { body = JSON.parse(data); } catch (e) {}
@@ -275,6 +275,7 @@ function parseFileName(name) {
   return { title: title, season: season, episode: episode };
 }
 
+console.log("[人人视频] Loon 独立版 v9 | 回源=" + (apiBase ? "已配置" : "未配置"));
 var url = String($request.url || "");
 var rest = url.replace(/^https?:\/\/[^/]+/, "");
 var mSearchAnime = rest.match(/^\/api\/v2\/search\/anime\?(.+)$/);
@@ -349,7 +350,7 @@ if (mSearchAnime || mSearchEps) {
     }).catch(function () { doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] }); });
   } else if (apiBase) {
     console.log("[人人视频] 转回源取弹幕: " + apiBase + "/api/v2/comment/" + mComment[1]);
-    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 15000 }, function (err, resp, data) {
+    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 30000 }, function (err, resp, data) {
       var body = null;
       try { body = JSON.parse(data || "null"); } catch (e) {}
       if (body && body.comments) {
