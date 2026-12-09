@@ -1,0 +1,12 @@
+#!name = 弹幕-人人视频
+#!desc = 独立的人人视频弹幕源（弹弹play 兼容接口）：只做人人一个源，走自己的虚拟地址 rr.127.0.0.1.sslip.io，与「弹幕本地优先」互不干扰。把这个地址填进播放器当作另一个弹幕 API 即可。
+#!author = lailetijian-prog
+#!homepage = https://github.com/lailetijian-prog/danmu-api-test/tree/main/loon-renren
+#!icon = https://raw.githubusercontent.com/buyikun/myown/main/icon/Danmu.png
+#!date = 2026-12-09
+
+[Script]
+http-request ^https:\/\/rr\.127\.0\.0\.1\.sslip\.io\/api\/v2\/(search\/(episodes|anime)|match|comment\/.+|bangumi\/.+) script-path=https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/loon-renren/danmu-renren.js,requires-body=true,timeout=30,tag=人人弹幕
+
+[Mitm]
+hostname = rr.127.0.0.1.sslip.io
