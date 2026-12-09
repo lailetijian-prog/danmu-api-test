@@ -4,6 +4,7 @@
 // danmu plugin (which passes requests for this host straight through).
 // Renren provider code is the same proven code used in the combined builds.
 var renren = true;
+var apiBase = (typeof $argument !== "undefined" && $argument && $argument.ApiBase) ? String($argument.ApiBase).replace(/\/+$/, "") : "";
 function doneJSON(obj) {
   $done({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(obj) } });
 }
@@ -53,7 +54,7 @@ try { return JSON.parse($persistentStore.read(ANIMES_KEY) || "{}");} catch (e) {
 function saveAnimeRegistry(animes) {
 var reg = loadAnimeRegistry();
 animes.forEach(function (a) {
-reg[String(a.animeId)] = { animeTitle: a.animeTitle, type: a.type, typeDescription: a.typeDescription, imageUrl: a.imageUrl || "", episodes: a.episodes, t: Date.now()};
+reg[String(a.animeId)] = { animeTitle: a.animeTitle, type: a.type, typeDescription: a.typeDescription, imageUrl: a.imageUrl || "", episodes: a.episodes, remote: a.__remote ? 1 : 0, t: Date.now()};
 });
 var keys = Object.keys(reg).sort(function (x, y) { return (reg[x].t || 0) - (reg[y].t || 0);});
 while (keys.length > 20) { delete reg[keys.shift()];}
@@ -193,7 +194,7 @@ function renrenGetComments(episodeId) {
   });
 }
 
-function renrenSearch(keyword) {
+function renrenSearchLocal(keyword) {
  if (!renren) return Promise.resolve(null);
  return rrSearch(keyword).then(function(rows){
   if(!rows||!rows.length)return null;
@@ -201,6 +202,40 @@ function renrenSearch(keyword) {
   var animes=rows.map(function(a){return {__local:1,source:"renren",animeId:mintAnimeId(amap,"rr:"+a.mediaId),cleanTitle:a.title,animeTitle:a.title+" ("+(a.year||"N/A")+")【"+a.type+"】from "+"本地·人人",type:(a.type==="电影"?"movie":"tvseries"),typeDescription:a.type||"tvseries",imageUrl:a.imageUrl||"",episodes:(a.episodes||[]).map(function(ep){return {episodeId:mintEpisodeId(map,"rr:"+ep.episodeId),episodeTitle:ep.episodeTitle,url:""};})};});
   saveAnimeRegistry(animes);return animes;
  }).catch(function(e){console.log("[本地弹幕] 人人视频搜索失败: "+(e&&e.message?e.message:e));return null;});
+}
+
+function renrenSearchWorker(keyword) {
+  if (!apiBase) return Promise.resolve(null);
+  var url = apiBase + "/api/v2/search/episodes?anime=" + encodeURIComponent(keyword);
+  rrLog("本地详情不可用，改从回源取人人: " + url);
+  return new Promise(function (resolve) {
+    $httpClient.get({ url: url, timeout: 10000 }, function (err, resp, data) {
+      if (err || !data) { resolve(null); return; }
+      var body = null;
+      try { body = JSON.parse(data); } catch (e) {}
+      if (!body || !body.animes || !body.animes.length) { resolve(null); return; }
+      var animes = body.animes.filter(function (a) { return /renren/i.test(a.animeTitle || ""); }).map(function (a) {
+        return {
+          __local: 1, __remote: 1, source: "renren", animeId: a.animeId,
+          cleanTitle: String(a.animeTitle || "").replace(/\s*\(\d{4}\).*$/, "").trim(),
+          animeTitle: String(a.animeTitle || "").replace(/from\s+renren\b/gi, "from 本地·人人"),
+          type: a.type || "tvseries", typeDescription: a.typeDescription || a.type || "tvseries",
+          imageUrl: a.imageUrl || "",
+          episodes: (a.episodes || []).map(function (ep) { return { episodeId: ep.episodeId, episodeTitle: String(ep.episodeTitle || "").replace(/【renren】/g, "【人人】"), url: "" }; })
+        };
+      }).filter(function (a) { return a.episodes.length; });
+      if (!animes.length) { resolve(null); return; }
+      saveAnimeRegistry(animes);
+      rrLog("回源人人命中 " + animes.length + " 条");
+      resolve(animes);
+    });
+  });
+}
+function renrenSearch(keyword) {
+  return renrenSearchLocal(keyword).then(function (r) {
+    if (r && r.length) return r;
+    return renrenSearchWorker(keyword);
+  });
 }
 
 /* ---------------- router ---------------- */
@@ -214,7 +249,7 @@ function lightAnime(a) {
 }
 function fullAnime(a) {
   var c = {};
-  for (var k in a) { if (k !== "__local" && k !== "cleanTitle") c[k] = a[k]; }
+  for (var k in a) { if (k !== "__local" && k !== "__remote" && k !== "cleanTitle") c[k] = a[k]; }
   return c;
 }
 function epNumFromTitle(t) { var m = String(t || "").match(/第\s*(\d{1,4})\s*集/); return m ? parseInt(m[1], 10) : 0; }
@@ -302,6 +337,18 @@ if (mSearchAnime || mSearchEps) {
     doneJSON({ errorCode: 0, success: false, errorMessage: "not found", bangumi: null });
   }
 } else if (mComment) {
+  var regC = loadAnimeRegistry();
+  var remoteEp = false;
+  Object.keys(regC).forEach(function (k) { var e = regC[k]; if (e && e.remote && (e.episodes || []).some(function (ep) { return String(ep.episodeId) === mComment[1]; })) remoteEp = true; });
+  if (remoteEp && apiBase) {
+    $httpClient.get({ url: apiBase + "/api/v2/comment/" + mComment[1] + "?from=0&withRelated=true&chConvert=0", timeout: 10000 }, function (err, resp, data) {
+      var body = null;
+      try { body = JSON.parse(data || "null"); } catch (e) {}
+      if (body && body.comments) doneJSON({ errorCode: 0, success: true, errorMessage: "", count: body.count || body.comments.length, comments: body.comments });
+      else doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] });
+    });
+  } else if (false) {
+  } else {
   var map = loadIdMap();
   var raw = map[mComment[1]];
   if (raw && raw.indexOf("rr:") === 0) {
@@ -311,6 +358,7 @@ if (mSearchAnime || mSearchEps) {
     }).catch(function () { doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] }); });
   } else {
     doneJSON({ errorCode: 0, success: true, errorMessage: "", count: 0, comments: [] });
+  }
   }
 } else if (mMatch) {
   var body = {};
