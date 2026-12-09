@@ -1,0 +1,27 @@
+#!name = 弹幕本地优先（六源）
+#!desc = 拦截发往「弹幕服务地址」（默认 https://api.dandanplay.net）的 search/match/comment/bangumi 请求，用手机本地网络从爱奇艺、优酷、腾讯视频、芒果TV、哔哩哔哩、人人视频六源直取弹幕，避开机房 IP 风控；本地未命中时放行回源。\n【用法】\n1. 播放器（SenPlayer 等）的弹幕源填 https://api.dandanplay.net\n2. 不要与圈X版 danmu-local 或其他弹幕插件同时启用，避免重复拦截\n3. 若把「弹幕服务地址」改成自建 danmu_api，需把该域名手动加入本插件的 MitM 名单
+#!author = lailetijian-prog（核心基于 buyikun 弹幕本地优先 1204-24，另加人人视频源）
+#!homepage = https://github.com/lailetijian-prog/danmu-api-test
+#!date = 2026-12-09
+
+[Argument]
+Enable = switch,true,tag=启用本地弹幕,desc=关闭后所有请求直接放行回源
+ApiBase = input,"https://api.dandanplay.net",tag=弹幕服务地址,desc=播放器里填的弹幕源地址，脚本只接管发往它的请求；改成自建地址时记得把新域名加进本插件 MitM
+Marker = switch,true,tag=来源标记,desc=在搜索结果标题后标注弹幕来源平台
+MergeServer = switch,true,tag=合并回源结果（开启会变慢）,desc=搜索时把弹幕服务地址的原始结果与本地结果合并显示；关闭只显示本地结果，更快
+IqiyiMode = select,"直连","代理","关闭",tag=爱奇艺,desc=直连走手机本地网络；代理走下方策略组；关闭则该源不参与
+YoukuMode = select,"直连","代理","关闭",tag=优酷视频,desc=同上
+TencentMode = select,"直连","代理","关闭",tag=腾讯视频,desc=同上
+MangoMode = select,"直连","代理","关闭",tag=芒果TV,desc=同上
+BiliMode = select,"直连","代理","关闭",tag=哔哩哔哩,desc=同上
+RenrenMode = select,"直连","代理","关闭",tag=人人视频,desc=同上
+ProxyPolicy = input,"",tag=代理策略名,desc=设为代理的源走此 Loon 策略组；留空回落直连
+DanmuLimit = input,"8000",tag=弹幕条数上限,desc=每集最多返回的弹幕条数（仅本地源）；填 0 表示不限制
+RedisRest = input,"",tag=云缓存地址（选填）,desc=Upstash Redis 的 REST 地址；与下方令牌都填了才启用云缓存（弹幕缓存 24 小时、搜索缓存 10 分钟）
+RedisToken = input,"",tag=云缓存令牌（选填）,desc=Upstash Redis 的读写令牌
+
+[Script]
+http-request ^https?:\/\/.+?\/api\/v2\/(search\/(episodes|anime)|match|comment\/.+|bangumi\/.+) script-path=https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/loon/danmu-local.js,requires-body=true,timeout=60,argument=[{Enable},{ApiBase},{Marker},{MergeServer},{IqiyiMode},{YoukuMode},{TencentMode},{MangoMode},{BiliMode},{RenrenMode},{ProxyPolicy},{DanmuLimit},{RedisRest},{RedisToken}],tag=弹幕本地优先（六源）
+
+[Mitm]
+hostname = api.dandanplay.net

@@ -28,6 +28,10 @@ Quantumult X 六源本地适配器已放入 `quantumult-x/`：爱奇艺、优酷
 
 `https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/quantumult-x/danmu-local.conf`
 
+Loon 版（形式同 buyikun「弹幕本地优先」插件，六源逻辑与 QX 版一致）已放入 `loon/`，导入插件：
+
+`https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/loon/danmu.lpx`
+
 **注意：** 这是隔离测试副本，尚未经过 SenPlayer 实机验收。测试前请关闭原 `qx-rewrite` 五源规则，避免重复拦截。Cloudflare Worker 入口 `worker.js` 仍是骨架，尚未实现统一云端 API。
 
 ## 开发顺序
