@@ -5118,13 +5118,14 @@ function rrGetDetail(seriesId) {
     return r.data.data;
   });
 }
+var rrTotal = 0;
 function rrSearch(keyword) {
   var params={keywords:keyword,order:"match",search_after:"",size:12};
   var query=Object.keys(params).map(function(k){return k+"="+encodeURIComponent(params[k]);}).join("&");
   var url="https://api.cluuid.cn/search/v5/season?"+query;
   var headers={"aliId":rrUuid(),"ct":"mac_rrsp","cv":"1.2.3","token":"","Accept":"*/*","Accept-Language":"zh-CN,zh-Hans;q=0.9","User-Agent":"%E4%BA%BA%E4%BA%BA%E8%A7%86%E9%A2%91 for Mac/1.0 CFNetwork/3860.600.21 Darwin/25.5.0"};
   return rrRequest(url,headers,6000).then(function(r){
-    var list=r.data&&r.data.code==="0000"&&Array.isArray(r.data.data)?r.data.data:[];rrLog("搜索接口 code="+(r.data?r.data.code:"无响应")+" 返回 "+list.length+" 条");
+    var list=r.data&&r.data.code==="0000"&&Array.isArray(r.data.data)?r.data.data:[];rrTotal=list.length;rrLog("搜索接口 code="+(r.data?r.data.code:"无响应")+" 返回 "+list.length+" 条");
     return Promise.all(list.slice(0,8).map(function(item){
       return rrGetDetail(item.id).then(function(detail){
         if(!detail||!detail.episodeList||!detail.episodeList.length)return null;
@@ -5137,7 +5138,7 @@ function rrSearch(keyword) {
         return {mediaId:String(item.id),title:rrClean(item.title||item.name),year:info.year||item.year||"",type:info.dramaType==="MOVIE"?"电影":(info.dramaType==="COMIC"?"动画":(info.dramaType==="VARIETY"?"综艺":"电视剧")),imageUrl:item.cover||item.cover3||"",episodes:episodes};
       }).catch(function(){return null;});
     }));
-  }).then(function(rows){var ok=rows.filter(Boolean);rrLog("详情带剧集 "+ok.length+"/"+list.length+" 条");return ok;});
+  }).then(function(rows){var ok=rows.filter(Boolean);rrLog("详情带剧集 "+ok.length+"/"+rrTotal+" 条");return ok;});
 }
 function renrenGetComments(episodeId) {
   var real=String(episodeId).split("-").pop();
