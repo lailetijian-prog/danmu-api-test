@@ -209,11 +209,12 @@ function renrenSearchWorker(keyword) {
   var url = apiBase + "/api/v2/search/episodes?anime=" + encodeURIComponent(keyword);
   rrLog("本地详情不可用，改从回源取人人: " + url);
   return new Promise(function (resolve) {
-    $httpClient.get({ url: url, timeout: 10000 }, function (err, resp, data) {
-      if (err || !data) { resolve(null); return; }
+    $httpClient.get({ url: url, timeout: 20000 }, function (err, resp, data) {
+      if (err || !data) { rrLog("回源请求出错: " + (err || "无数据")); resolve(null); return; }
       var body = null;
       try { body = JSON.parse(data); } catch (e) {}
-      if (!body || !body.animes || !body.animes.length) { resolve(null); return; }
+      if (!body || !body.animes || !body.animes.length) { rrLog("回源返回不可用 status=" + (resp && resp.status) + " body=" + String(data || "").slice(0, 150)); resolve(null); return; }
+      rrLog("回源返回 " + body.animes.length + " 条: " + body.animes.slice(0, 3).map(function (a) { return a.animeTitle; }).join(" | "));
       var animes = body.animes.filter(function (a) { return /renren/i.test(a.animeTitle || ""); }).map(function (a) {
         return {
           __local: 1, __remote: 1, source: "renren", animeId: a.animeId,
@@ -224,7 +225,7 @@ function renrenSearchWorker(keyword) {
           episodes: (a.episodes || []).map(function (ep) { return { episodeId: ep.episodeId, episodeTitle: String(ep.episodeTitle || "").replace(/【renren】/g, "【人人】"), url: "" }; })
         };
       }).filter(function (a) { return a.episodes.length; });
-      if (!animes.length) { resolve(null); return; }
+      if (!animes.length) { rrLog("回源结果里没有带剧集的人人结果"); resolve(null); return; }
       saveAnimeRegistry(animes);
       rrLog("回源人人命中 " + animes.length + " 条");
       resolve(animes);
