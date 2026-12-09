@@ -14,6 +14,7 @@ var DANMU_DEFAULTS = {
   "TencentMode": "关闭",
   "MangoMode": "关闭",
   "BiliMode": "关闭",
+  "RenrenMode": "直连",
   "ProxyPolicy": "",
   "DanmuLimit": 8000,
   "MergeSame": true,
