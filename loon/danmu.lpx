@@ -1,0 +1,33 @@
+#!name = 弹幕本地优先（六源含人人）
+#!desc = （构建 1213-13+renren）本地网络从爱优腾芒B+人人视频六源直取弹幕，避开机房 IP 风控；本地无结果时通过「回源地址」（选填）代取。\n【简单帮助】\n1. 将 https://danmu.127.0.0.1.sslip.io 填到 SenPlayer 的弹幕源\n2. 将自建 danmu_api 填到「回源地址」（可选）
+#!author = buyikun（人人源移植 lailetijian-prog）
+#!homepage = https://github.com/buyikun/myown/blob/main/Plugin/Loon/Danmu/README.md
+#!icon = https://raw.githubusercontent.com/buyikun/myown/main/icon/Danmu.png
+#!date = 2026-12-13
+
+[Argument]
+VirtBase = input,"https://danmu.127.0.0.1.sslip.io",tag=虚拟地址,desc=填进播放器的弹幕源地址
+ApiBase = input,"",tag=回源地址（选填）,desc=你自己的 danmu_api 地址；留空纯本地
+MergeServer = switch,false,tag=合并回源结果（开启会变慢）,desc=搜索时把回源结果一起显示（本地在前）
+IqiyiMode = select,"直连","代理","关闭",tag=爱奇艺,desc=直连走手机网络；代理走下方策略组；关闭不参与
+YoukuMode = select,"直连","代理","关闭",tag=优酷视频,desc=直连走手机网络；代理走下方策略组；关闭不参与
+TencentMode = select,"关闭","直连","代理",tag=腾讯视频,desc=直连走手机网络；代理走下方策略组；关闭不参与
+MangoMode = select,"关闭","直连","代理",tag=芒果TV,desc=直连走手机网络；代理走下方策略组；关闭不参与
+BiliMode = select,"关闭","直连","代理",tag=B站弹幕,desc=直连走手机网络；代理走下方策略组；关闭不参与
+RenrenMode = select,"直连","代理","关闭",tag=人人视频,desc=人人源（始终直连）；关闭不参与
+ProxyPolicy = input,"",tag=代理策略名,desc=设为代理的源走此 Loon 策略组；留空回落直连
+MergeSame = switch,true,tag=合并相同弹幕,desc=一分钟内文字相同合并显示 x N
+LikeBadge = switch,true,tag=弹幕点赞数,desc=给自带点赞数的弹幕缀点赞标记
+ColorMode = switch,true,tag=随机颜色,desc=白色弹幕随机上色
+BiliCookieCapture = switch,false,tag=捕获B站Cookie,desc=打开后 Safari 登录状态打开 bilibili.com 即存凭据到本地，收到通知后关开关
+MediaRefKey = input,"",tag=MediaRef 密钥（选填）,desc=填了 match 先按 TMDB 编号查映射库；留空不启用
+RedisRest = input,"",tag=云缓存地址（选填）,desc=Upstash Redis REST 地址
+RedisToken = input,"",tag=云缓存令牌（选填）,desc=Upstash Redis 令牌
+TmdbToken = input,"",tag=TMDB 令牌（选填）,desc=增强播出平台自动识别
+
+[Script]
+http-request ^https?:\/\/.+?\/api\/v2\/(search\/(episodes|anime)|match|comment\/.+|bangumi\/.+) script-path=https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/loon/danmu.js?v=1213-13,requires-body=true,timeout=60,argument=[{VirtBase},{ApiBase},{MergeServer},{IqiyiMode},{YoukuMode},{TencentMode},{MangoMode},{BiliMode},{RenrenMode},{ProxyPolicy},{RedisRest},{RedisToken},{TmdbToken},{MergeSame},{LikeBadge},{ColorMode},{MediaRefKey},{BiliCookieCapture}],tag=弹幕本地优先 1213-13+renren
+http-request ^https:\/\/(www\.bilibili\.com|app\.bilibili\.com|grpc\.biliapi\.net)\/ script-path=https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/loon/bili-capture.js?v=1213-13,timeout=10,argument=[{BiliCookieCapture}],tag=B站凭据捕获
+
+[Mitm]
+hostname = danmu.127.0.0.1.sslip.io, danmu.localtest.me, www.bilibili.com, app.bilibili.com, grpc.biliapi.net

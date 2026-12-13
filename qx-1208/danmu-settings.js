@@ -22,7 +22,9 @@ var DANMU_DEFAULTS = {
   "ColorMode": true,
   "RedisRest": "",
   "RedisToken": "",
-  "TmdbToken": ""
+  "TmdbToken": "",
+  "MediaRefKey": "",
+  "BiliCookieCapture": false
 };
 
 function currentConfig() {
@@ -119,13 +121,16 @@ function settingsPage(cfg) {
     "<input type=\"text\" id=\"RedisToken\" autocapitalize=\"off\" autocorrect=\"off\"></div>" +
     "<div class=\"row\"><label>TmdbToken</label>" +
     "<input type=\"text\" id=\"TmdbToken\" autocapitalize=\"off\" autocorrect=\"off\"></div>" +
+    "<div class=\"row\"><label>MediaRef密钥</label>" +
+    "<input type=\"text\" id=\"MediaRefKey\" autocapitalize=\"off\" autocorrect=\"off\"></div>" +
+    "<div class=\"row\"><label>捕获B站Cookie</label><input type=\"checkbox\" id=\"BiliCookieCapture\"></div>" +
     "</details></div>" +
 
     "<button id=\"save\">保存</button><div id=\"msg\"></div>" +
     "<script>var cfg=" + cfgJson + ";" +
     "var modes=['BiliMode','RenrenMode','TencentMode','IqiyiMode','YoukuMode','MangoMode'];" +
-    "var checks=['MergeServer','MergeSame','LikeBadge','ColorMode'];" +
-    "var texts=['ApiBase','ProxyPolicy','VirtBase','RedisRest','RedisToken','TmdbToken'];" +
+    "var checks=['MergeServer','MergeSame','LikeBadge','ColorMode','BiliCookieCapture'];" +
+    "var texts=['ApiBase','ProxyPolicy','VirtBase','RedisRest','RedisToken','TmdbToken','MediaRefKey'];" +
     "modes.forEach(function(k){document.getElementById(k).value=cfg[k]||'关闭'});" +
     "checks.forEach(function(k){document.getElementById(k).checked=!!cfg[k]});" +
     "texts.forEach(function(k){document.getElementById(k).value=cfg[k]||''});" +
