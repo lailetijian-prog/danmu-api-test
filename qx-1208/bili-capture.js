@@ -6,7 +6,7 @@ var $persistentStore = {
   write: function (v, k) { try { return $prefs.setValueForKey(v == null ? "" : String(v), k); } catch (_) { return false; } }
 };
 var $notification = { post: function (t, s, b) { try { $notify(t, s, b); } catch (_) {} } };
-// B站凭据捕获（轻量独立脚本）：开关开时存 cookie/access_key 到本地，捕获成功发通知
+// B站凭据捕获（轻量独立脚本）：开关开时存 cookie 到本地，捕获成功发通知
 (function () {
 var args = (typeof $argument !== "undefined" && $argument) || {};
 function argOn(v) { if (typeof v === "boolean") return v; return String(v).toLowerCase() === "true" || String(v) === "1"; }
@@ -23,8 +23,9 @@ if (hasCk || ak) {
 var lastN = 0; try { lastN = Number($persistentStore.read("danmu_bili_capture_notify_t") || 0); } catch (e) {}
 if (Date.now() - lastN > 60000) {
 try { $persistentStore.write(String(Date.now()), "danmu_bili_capture_notify_t"); } catch (e) {}
-console.log("[本地弹幕] B站凭据捕获成功: cookie: " + (hasCk ? fields.join(",") : "无") + " | access_key: " + (ak ? "有" : "无") + "，已存本地");
-try { $notification.post("弹幕本地优先", "B站凭据捕获成功", "已存本地，可关捕获开关"); } catch (e) {}
+console.log("[本地弹幕] B站cookie捕获成功，已存本地");
+console.log("[本地弹幕] B站cookie全文（复制下面整行粘贴到设置表单高级区「B站Cookie（手动填写）」）:\n" + ck);
+try { $notification.post("弹幕本地优先", "B站cookie捕获成功", "已存本地；日志里有 cookie 全文，可复制粘贴到设置表单高级区「B站Cookie（手动填写）」，填了优先"); } catch (e) {}
 }
 } else {
 var last = 0; try { last = Number($persistentStore.read("danmu_bili_capture_diag_t") || 0); } catch (e) {}

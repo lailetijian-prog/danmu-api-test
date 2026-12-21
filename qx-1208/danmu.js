@@ -1,5 +1,5 @@
 /*
- * 弹幕本地优先 · Quantumult X 版（由 buyikun 的 Loon 插件「弹幕本地优先」构建 1213-17+renren 转换）
+ * 弹幕本地优先 · Quantumult X 版（由 buyikun 的 Loon 插件「弹幕本地优先」构建 1220-1+renren 转换）
  * - 核心逻辑与 buyikun 的 Loon 版 danmu.js 相同：虚拟地址模式，播放器填
  *   https://danmu.127.0.0.1.sslip.io，search/match/comment 全由脚本用手机本地网络
  *   从爱奇艺/优酷/腾讯/芒果TV/哔哩哔哩五源直取（另加人人视频源，移植自本仓库 1204-24 版），未命中时按「ApiBase 回源地址」代取。
@@ -46,7 +46,8 @@ var DANMU_DEFAULTS = {
   "RedisToken": "",
   "TmdbToken": "",
   "MediaRefKey": "",
-  "BiliCookieCapture": false
+  "BiliCookieCapture": false,
+  "BiliCookie": ""
 };
 function qxLoadConfig() {
   var cfg = {};
@@ -157,10 +158,10 @@ var $httpClient = {
   }
 };
 var $notification = { post: function (t, s, b) { try { $notify(t, s, b); } catch (_) {} } };
-console.log("[本地弹幕] 构建 1213-17+renren | Quantumult X 版已加载（设置在 QX 数据键 " + DANMU_CONFIG_KEY + " 里修改）");
+console.log("[本地弹幕] 构建 1220-1+renren | Quantumult X 版已加载（设置在 QX 数据键 " + DANMU_CONFIG_KEY + " 里修改）");
 
 /*
-* 弹幕本地优先 · 构建 1213-17+renren（2026-12-14，含人人视频六源）
+* 弹幕本地优先 · 构建 1220-1+renren（2026-12-20，含人人视频六源）
 * 虚拟地址模式：播放器填虚拟地址（默认 danmu.127.0.0.1.sslip.io，后面无服务器），请求全由脚本本地答——search/match/comment 优先从手机本地网络直取五源弹幕（爱奇艺/优酷/腾讯/芒果TV/哔哩哔哩，移植自 danmu_api v1.22.1）；本地未命中时按「回源地址」（可选）代取，没填回源则返回空。
 * 兼容老用法：播放器填真实弹幕服务地址时，未命中仍放行回该服务。
 * 参数：每源 直连/代理/关闭 三段选择 + 全局代理策略名 + 弹幕条数上限 + 可选云缓存（Upstash Redis）；发布版无个人配置。
@@ -929,7 +930,6 @@ function createBilibiliSource(net, options) {
           var u = 'https://api.bilibili.com/x/v2/dm/web/seg.so?type=1&oid=' + encodeURIComponent(meta.cid);
           if (meta.aid) u += '&pid=' + encodeURIComponent(meta.aid);
           u += '&segment_index=' + i;
-          if (accessKey) u += '&access_key=' + encodeURIComponent(accessKey);
           segUrls.push(u);
         }
 
@@ -4845,7 +4845,7 @@ var danmuStore = {
 get: function (k) { try { return $persistentStore.read("danmu_store_" + k); } catch (e) { return null; } },
 set: function (k, v) { try { $persistentStore.write(v == null ? "" : String(v), "danmu_store_" + k); } catch (e) {} }
 };
-console.log("[本地弹幕] 构建 1213-17+renren | 脚本已触发: " + url + " | 虚拟地址=" + virtBase + " 回源=" + (base || "无") + " 弹幕上限=" + (danmuLimitRaw === 0 ? "不限" : danmuLimitRaw) + " 云缓存=" + (redisOn ? "开" : "关") + " 合并=" + (mergeSameOn ? "开" : "关") + " 点赞=" + (likeOn ? "开" : "关") + " 颜色=" + (colorOn ? "开" : "关") + " B站凭据=" + ((function(){try{var _c=$persistentStore.read("danmu_bili_cookie_v1"),_a=$persistentStore.read("danmu_bili_access_key_v1");return _c&&_a?"cookie+access_key":_c?"cookie":_a?"access_key":"无";}catch(e){return "无";}})()));
+console.log("[本地弹幕] 构建 1220-1+renren | 脚本已触发: " + url + " | 虚拟地址=" + virtBase + " 回源=" + (base || "无") + " 弹幕上限=" + (danmuLimitRaw === 0 ? "不限" : danmuLimitRaw) + " 云缓存=" + (redisOn ? "开" : "关") + " 合并=" + (mergeSameOn ? "开" : "关") + " 点赞=" + (likeOn ? "开" : "关") + " 颜色=" + (colorOn ? "开" : "关") + " B站凭据=" + ((function(){try{var _c=String(args.BiliCookie||"").trim()||$persistentStore.read("danmu_bili_cookie_v1");if(!_c)return "无";return "cookie";}catch(e){return "无";}})()));
 var reqBase = "";
 var reqIsVirtual = false;
 if (url.indexOf(virtBase) === 0) { reqBase = virtBase; reqIsVirtual = true; }
@@ -4887,9 +4887,8 @@ if (j && j.comments) { console.log("[本地弹幕] 回源代取弹幕 " + (j.cou
 else emptyComments();
 });
 }
-var biliCookie = ""; try { biliCookie = $persistentStore.read("danmu_bili_cookie_v1") || ""; } catch (e) {}
-var biliAccessKey = ""; try { biliAccessKey = $persistentStore.read("danmu_bili_access_key_v1") || ""; } catch (e) {}
-var bili = biliMode === "\u5173\u95ed" ? null : createBilibiliSource(makeNet(policyFor(biliMode)), { limit: danmuLimit, cookie: biliCookie, accessKey: biliAccessKey });
+var biliCookie = String(args.BiliCookie || "").trim(); if (!biliCookie) { try { biliCookie = $persistentStore.read("danmu_bili_cookie_v1") || ""; } catch (e) {} }
+var bili = biliMode === "\u5173\u95ed" ? null : createBilibiliSource(makeNet(policyFor(biliMode)), { limit: danmuLimit, cookie: biliCookie });
 var tencent = tencentMode === "\u5173\u95ed" ? null : createTencentSource(makeNet(policyFor(tencentMode)), { limit: danmuLimit});
 var youku = youkuMode === "\u5173\u95ed" ? null : createYoukuSource(makeNet(policyFor(youkuMode)), { limit: danmuLimit, store: danmuStore });
 var iqiyi = iqiyiMode === "\u5173\u95ed" ? null : createIqiyiSource(makeNet(policyFor(iqiyiMode)), { limit: danmuLimit});
@@ -5731,7 +5730,7 @@ setLocalEpCache(commentCacheKey, comments);
 var cloudJson = (redisOn && comments.length && comments.length <= 20000) ? JSON.stringify(comments) : null;
 var served = processDanmuStyle(comments);
 comments = null; list = null;
-console.log("[本地弹幕] " + srcName + "弹幕返回 " + served.length + " 条" + (srcName === "B站" ? "（凭据: " + (biliCookie && biliAccessKey ? "cookie+access_key" : biliCookie ? "cookie" : biliAccessKey ? "access_key" : "无") + "）" : ""));
+console.log("[本地弹幕] " + srcName + "弹幕返回 " + served.length + " 条" + (srcName === "B站" ? "（凭据: " + (biliCookie ? "cookie" : "无") + "）" : ""));
 var respond = function () { doneJSON({ errorCode: 0, success: true, errorMessage: "", count: served.length, comments: served}); };
 if (cloudJson) {
 Promise.race([redisSet(commentCacheKey, cloudJson, 86400, 2500), new Promise(function (r) { setTimeout(r, 800); })]).then(respond);

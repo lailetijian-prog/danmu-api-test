@@ -24,7 +24,8 @@ var DANMU_DEFAULTS = {
   "RedisToken": "",
   "TmdbToken": "",
   "MediaRefKey": "",
-  "BiliCookieCapture": false
+  "BiliCookieCapture": false,
+  "BiliCookie": ""
 };
 
 function currentConfig() {
@@ -124,13 +125,15 @@ function settingsPage(cfg) {
     "<div class=\"row\"><label>MediaRef密钥</label>" +
     "<input type=\"text\" id=\"MediaRefKey\" autocapitalize=\"off\" autocorrect=\"off\"></div>" +
     "<div class=\"row\"><label>捕获B站Cookie</label><input type=\"checkbox\" id=\"BiliCookieCapture\"></div>" +
+    "<div class=\"row\"><label>B站Cookie（手动填写）<span class=\"hint\">填了优先，留空用捕获存本地的；捕获日志里有全文可复制</span></label>" +
+    "<input type=\"text\" id=\"BiliCookie\" placeholder=\"SESSDATA=…\" autocapitalize=\"off\" autocorrect=\"off\"></div>" +
     "</details></div>" +
 
     "<button id=\"save\">保存</button><div id=\"msg\"></div>" +
     "<script>var cfg=" + cfgJson + ";" +
     "var modes=['BiliMode','RenrenMode','TencentMode','IqiyiMode','YoukuMode','MangoMode'];" +
     "var checks=['MergeServer','MergeSame','LikeBadge','ColorMode','BiliCookieCapture'];" +
-    "var texts=['ApiBase','ProxyPolicy','VirtBase','RedisRest','RedisToken','TmdbToken','MediaRefKey'];" +
+    "var texts=['ApiBase','ProxyPolicy','VirtBase','RedisRest','RedisToken','TmdbToken','MediaRefKey','BiliCookie'];" +
     "modes.forEach(function(k){document.getElementById(k).value=cfg[k]||'关闭'});" +
     "checks.forEach(function(k){document.getElementById(k).checked=!!cfg[k]});" +
     "texts.forEach(function(k){document.getElementById(k).value=cfg[k]||''});" +
