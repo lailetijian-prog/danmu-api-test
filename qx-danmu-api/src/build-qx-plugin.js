@@ -1,7 +1,7 @@
 // QX 插件生成脚本：esbuild 直接打包原 danmu_api 代码（与 Forward 同路线）。
 //
 // 用法：
-//   node build-loon-plugin.js [--debug] [--no-ui] [--script-url <url>]
+//   node build-qx-plugin.js [--debug] [--no-ui] [--script-url <url>]
 //
 // 产物：
 //   dist/danmu-qx.js       脚本本体（--debug 时为 danmu-qx.debug.js）
@@ -22,7 +22,7 @@ import { Globals } from './danmu_api/configs/globals.js';
 
 const argv = process.argv.slice(2);
 const debugBuild = argv.includes('--debug');
-const noUi = true;
+const noUi = argv.includes('--no-ui');
 const scriptUrlIndex = argv.indexOf('--script-url');
 const scriptUrl = scriptUrlIndex >= 0 ? argv[scriptUrlIndex + 1] : '';
 if (scriptUrlIndex >= 0 && !scriptUrl) {

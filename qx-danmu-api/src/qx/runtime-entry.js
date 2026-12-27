@@ -38,7 +38,7 @@ const ARGUMENT_ENV_MAP = {
 function pluginArgumentEnv() {
   // 圈X 无插件参数 UI：配置走设置页写入的 env-overrides（$prefs）。
   // 默认源序与用户 Worker 一致，设置页可改。
-  return { SOURCE_ORDER: 'bilibili,tencent,renren,iqiyi,youku,imgo,douban,360,hanjutv' };
+  return { SOURCE_ORDER: 'bilibili,tencent,renren,iqiyi,youku,imgo,douban,360,hanjutv', ADMIN_TOKEN: 'qx-admin' };
 }
 
 function buildEnv() {
@@ -137,7 +137,7 @@ function bodyToBytes(body) {
 
 const STATUS_TEXT = {200:'OK',201:'Created',204:'No Content',301:'Moved Permanently',302:'Found',304:'Not Modified',400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',500:'Internal Server Error',502:'Bad Gateway',503:'Service Unavailable'};
 function doneResponse(status, headers, bodyText) {
-  console.log('[danmu-qx] v1 ' + status);
+  console.log('[danmu-qx] v2 ' + status);
   $done({ status: 'HTTP/1.1 ' + status + ' ' + (STATUS_TEXT[status] || ''), headers, body: bodyText });
 }
 
@@ -171,12 +171,12 @@ async function handleCron(env) {
     persist: () => persistFavorites(),
   });
   saveAllSnapshots();
-  console.log(`[danmu-qx] v1 cron favorite refresh: ${JSON.stringify(results)}`);
+  console.log(`[danmu-qx] v2 cron favorite refresh: ${JSON.stringify(results)}`);
   $done({});
 }
 
 async function main() {
-  console.log('[danmu-qx] v1 start');
+  console.log('[danmu-qx] v2 start');
   const env = buildEnv();
   const request = typeof $request !== 'undefined' ? $request : null;
   if (!request || !request.url) {
@@ -207,9 +207,14 @@ async function main() {
     });
     return;
   }
-  // /admin 别名到管理 UI 根路径（worker 只有 GET /）
-  if (parsed.pathname === '/admin') {
-    parsed.pathname = '/';
+  // 完整管理 UI：根路径（非 FongMi ?name= 请求）与 /admin 都别名到
+  // /<ADMIN_TOKEN>/，这样 UI 发出的 /api/* 请求自动带管理令牌，
+  // 配置预览/日志/系统配置可直接用。假域名只在本机拦截，默认令牌 qx-admin
+  // 可在系统配置里改（改后用新令牌路径打开）。
+  const adminToken = env.ADMIN_TOKEN || 'qx-admin';
+  if (method === 'GET' && (parsed.pathname === '/admin'
+    || (parsed.pathname === '/' && !parsed.searchParams.has('name')))) {
+    parsed.pathname = `/${adminToken}/`;
     url = parsed.toString();
   } else if (segments.length === 2 && segments[1] === 'admin') {
     parsed.pathname = `/${segments[0]}/`;
@@ -272,7 +277,7 @@ async function main() {
   try {
     response = await handleRequestWithTrace(req, env, 'loon', String(clientIp).split(',')[0].trim() || 'unknown', lifecycleContext);
   } catch (error) {
-    console.log(`[danmu-qx] v1 handleRequest failed: ${error?.stack || error}`);
+    console.log(`[danmu-qx] v2 handleRequest failed: ${error?.stack || error}`);
     persistHttpDiagnostics();
     clearRequestBudget();
     saveAllSnapshots();
@@ -321,7 +326,7 @@ async function main() {
 }
 
 main().catch(error => {
-  console.log(`[danmu-qx] v1 fatal: ${error?.stack || error}`);
+  console.log(`[danmu-qx] v2 fatal: ${error?.stack || error}`);
   try {
     if (typeof $request !== 'undefined' && $request?.url) {
       doneJson(500, { success: false, errorCode: 500, errorMessage: String(error?.message || error) });
