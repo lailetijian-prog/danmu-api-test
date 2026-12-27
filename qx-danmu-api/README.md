@@ -1,13 +1,15 @@
 # danmu_api 圈X版（qx-danmu-api）
 
 上游 [huangxd-/danmu_api](https://github.com/huangxd-/danmu_api) v1.23.0 的 Loon 插件移植到 Quantumult X：
-原代码整包打包（esbuild），适配层换成圈X API。v2 带上游完整管理 UI（配置预览/日志查看/系统配置），另保留轻量网页设置页。
-与现有 buyikun 弹幕插件（`qx-1208/`）换域名并存，互不抢拦截；Worker 回源不动。
+原代码整包打包（esbuild），适配层换成圈X API。v3 带上游完整管理 UI（配置预览/日志查看/系统配置），另保留轻量网页设置页。
+与现有 buyikun 弹幕插件（`qx-1208/`）换域名并存；Worker 回源不动。
+**顺序要求：本重写必须排在「五源弹幕」上面**——buyikun 规则是通用 `^https?://.+?/api/v2/...`，
+排在上面会先抢走 danmu-qx 的 search/match，它放行后 QX 不再跑本脚本，请求直达假域名 DNS 失败（v2 真机实测）。
 
 ## 用法
 
-- 导入重写（资源解析器关）：`danmu-qx-v2.conf`
-  `https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/qx-danmu-api/danmu-qx-v2.conf?v=2`
+- 导入重写（资源解析器关）：`danmu-qx-v3.conf`
+  `https://raw.githubusercontent.com/lailetijian-prog/danmu-api-test/main/qx-danmu-api/danmu-qx-v3.conf?v=3`
 - 完整管理 UI：QX 开启时 Safari 打开 `https://danmu-qx.127.0.0.1.sslip.io/`
   （根路径自动带本地管理令牌 `qx-admin`，可在系统配置里改；假域名只在本机拦截）。
 - 播放器（SenPlayer 等）弹幕源填：`http://danmu-qx.127.0.0.1.sslip.io`（无 token）
@@ -25,7 +27,7 @@
 - 内部平台标记保留 `loon` 以复用上游本地存储分支；`/ping` 返回 platform=qx。
 - 裁剪同上游 Loon 版：Redis/多实例、dan-any 二进制格式、Bangumi-Data、SSRF DNS 校验；
   动漫共和国/囧次元两源置空（缺 node:crypto 同步实现）。
-- 日志首行 `[danmu-qx] v2 start`，响应后 `[danmu-qx] v2 <status>`。v2 脚本约 1.92MB（含 UI），真机解析/内存需实测。
+- 日志首行 `[danmu-qx] v3 start`，响应后 `[danmu-qx] v3 <status>`。v3 脚本约 1.92MB（含 UI），真机解析/内存需实测。
 
 ## 重新构建
 

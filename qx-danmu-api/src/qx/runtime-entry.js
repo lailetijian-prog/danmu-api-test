@@ -137,7 +137,7 @@ function bodyToBytes(body) {
 
 const STATUS_TEXT = {200:'OK',201:'Created',204:'No Content',301:'Moved Permanently',302:'Found',304:'Not Modified',400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',405:'Method Not Allowed',500:'Internal Server Error',502:'Bad Gateway',503:'Service Unavailable'};
 function doneResponse(status, headers, bodyText) {
-  console.log('[danmu-qx] v2 ' + status);
+  console.log('[danmu-qx] v3 ' + status);
   $done({ status: 'HTTP/1.1 ' + status + ' ' + (STATUS_TEXT[status] || ''), headers, body: bodyText });
 }
 
@@ -171,12 +171,12 @@ async function handleCron(env) {
     persist: () => persistFavorites(),
   });
   saveAllSnapshots();
-  console.log(`[danmu-qx] v2 cron favorite refresh: ${JSON.stringify(results)}`);
+  console.log(`[danmu-qx] v3 cron favorite refresh: ${JSON.stringify(results)}`);
   $done({});
 }
 
 async function main() {
-  console.log('[danmu-qx] v2 start');
+  console.log('[danmu-qx] v3 start');
   const env = buildEnv();
   const request = typeof $request !== 'undefined' ? $request : null;
   if (!request || !request.url) {
@@ -277,7 +277,7 @@ async function main() {
   try {
     response = await handleRequestWithTrace(req, env, 'loon', String(clientIp).split(',')[0].trim() || 'unknown', lifecycleContext);
   } catch (error) {
-    console.log(`[danmu-qx] v2 handleRequest failed: ${error?.stack || error}`);
+    console.log(`[danmu-qx] v3 handleRequest failed: ${error?.stack || error}`);
     persistHttpDiagnostics();
     clearRequestBudget();
     saveAllSnapshots();
@@ -326,7 +326,7 @@ async function main() {
 }
 
 main().catch(error => {
-  console.log(`[danmu-qx] v2 fatal: ${error?.stack || error}`);
+  console.log(`[danmu-qx] v3 fatal: ${error?.stack || error}`);
   try {
     if (typeof $request !== 'undefined' && $request?.url) {
       doneJson(500, { success: false, errorCode: 500, errorMessage: String(error?.message || error) });
